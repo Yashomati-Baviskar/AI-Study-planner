@@ -9,13 +9,21 @@ export interface Topic {
   completed: boolean;
 }
 
+export interface Flashcard {
+  id: string;
+  front: string;
+  back: string;
+}
+
 export interface DailyPlan {
   day: number;
   date: string;
   topics: Topic[];
   quizCompleted: boolean;
   score?: number;
+  flashcards?: Flashcard[];
 }
+
 
 export interface StudyPlan {
   title: string;
@@ -35,6 +43,11 @@ interface UserState {
   setSyllabusPlan: (plan: StudyPlan) => void;
   markTopicCompleted: (dayIndex: number, topicId: string) => void;
   completeDailyQuiz: (dayIndex: number, score: number) => void;
+  apiKey: string | null;
+  setApiKey: (key: string | null) => void;
+  modelName: string;
+  setModelName: (name: string) => void;
+  setFlashcardsForDay: (dayIndex: number, flashcards: Flashcard[]) => void;
   theme: 'dark' | 'light';
   setTheme: (theme: 'dark' | 'light') => void;
   toggleTheme: () => void;
@@ -53,6 +66,21 @@ export const useStore = create<UserState>()(
       xp: 0,
       level: 1,
       theme: 'dark',
+      apiKey: null,
+      modelName: 'gemini-1.5-pro',
+
+      setApiKey: (key) => set({ apiKey: key }),
+      setModelName: (name) => set({ modelName: name }),
+
+      setFlashcardsForDay: (dayIndex, flashcards) => set((state) => {
+        if (!state.currentPlan) return state;
+        const newPlan = { ...state.currentPlan };
+        if (newPlan.dailyPlans[dayIndex]) {
+          newPlan.dailyPlans[dayIndex].flashcards = flashcards;
+        }
+        return { currentPlan: newPlan };
+      }),
+
 
       addXP: (amount) => set((state) => {
         const newXP = state.xp + amount;
@@ -75,7 +103,7 @@ export const useStore = create<UserState>()(
 
       clearPlan: () => set({ currentPlan: null }),
 
-      resetProgress: () => set({ streak: 0, rewards: [], currentPlan: null, lastActive: null, xp: 0, level: 1 }),
+      resetProgress: () => set({ streak: 0, rewards: [], currentPlan: null, lastActive: null, xp: 0, level: 1, apiKey: null, modelName: 'gemini-1.5-pro' }),
 
       markTopicCompleted: (dayIndex, topicId) => {
         let justCompleted = false;
