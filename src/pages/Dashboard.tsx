@@ -1,10 +1,11 @@
 import React from 'react';
 import { useStore } from '../store';
 import { Link } from 'react-router-dom';
-import { PlayCircle, Target, Award } from 'lucide-react';
+import { PlayCircle, Target, Award, TrendingUp } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function Dashboard() {
-  const { currentPlan, streak, rewards } = useStore();
+  const { currentPlan, streak, rewards, xp, level } = useStore();
 
   if (!currentPlan) {
     return (
@@ -33,6 +34,16 @@ export default function Dashboard() {
   ) ?? 0;
   
   const todayPlan = currentPlan.dailyPlans[currentDayIndex === -1 ? currentPlan.dailyPlans.length - 1 : currentDayIndex];
+
+  const chartData = currentPlan.dailyPlans
+    .filter(day => day.quizCompleted && day.score !== undefined)
+    .map(day => ({
+      name: `Day ${day.day}`,
+      score: day.score
+    }));
+
+  const currentLevelXP = xp % 500;
+  const xpPercent = Math.round((currentLevelXP / 500) * 100);
 
   return (
     <div className="animate-fade-in">
@@ -80,10 +91,46 @@ export default function Dashboard() {
               Continue Learning
             </Link>
           </div>
+
+          {chartData.length > 0 && (
+            <div className="glass-panel" style={{ marginTop: '2rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Quiz Performance</h2>
+              <div style={{ height: '300px', width: '100%' }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--glass-border)" />
+                    <XAxis dataKey="name" stroke="var(--text-secondary)" />
+                    <YAxis stroke="var(--text-secondary)" />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: 'var(--bg-primary)', border: '1px solid var(--glass-border)', borderRadius: '8px' }}
+                      itemStyle={{ color: 'var(--accent-primary)' }}
+                    />
+                    <Line type="monotone" dataKey="score" stroke="var(--accent-primary)" strokeWidth={3} dot={{ r: 6, fill: 'var(--accent-secondary)' }} activeDot={{ r: 8 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sidebar Widgets */}
         <div>
+          <div className="glass-panel" style={{ marginBottom: '2rem', textAlign: 'center' }}>
+            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              <TrendingUp color="var(--accent-secondary)" /> Level {level}
+            </h3>
+            <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: '0.5rem 0' }}>{xp} XP</p>
+            <div style={{ width: '100%', background: 'var(--bg-tertiary)', height: '8px', borderRadius: '4px', overflow: 'hidden', marginBottom: '0.5rem' }}>
+              <div style={{ 
+                width: `${xpPercent}%`, 
+                height: '100%', 
+                background: 'var(--accent-gradient)',
+                transition: 'width var(--transition-slow)'
+              }}></div>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{500 - currentLevelXP} XP to Level {level + 1}</p>
+          </div>
+
           <div className="glass-panel" style={{ marginBottom: '2rem', textAlign: 'center' }}>
             <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🔥</div>
             <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>Streak Maintained</h3>

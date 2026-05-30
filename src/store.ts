@@ -29,6 +29,9 @@ interface UserState {
   lastActive: string | null;
   rewards: string[];
   currentPlan: StudyPlan | null;
+  xp: number;
+  level: number;
+  addXP: (amount: number) => void;
   setSyllabusPlan: (plan: StudyPlan) => void;
   markTopicCompleted: (dayIndex: number, topicId: string) => void;
   completeDailyQuiz: (dayIndex: number, score: number) => void;
@@ -47,7 +50,15 @@ export const useStore = create<UserState>()(
       lastActive: null,
       rewards: [],
       currentPlan: null,
+      xp: 0,
+      level: 1,
       theme: 'dark',
+
+      addXP: (amount) => set((state) => {
+        const newXP = state.xp + amount;
+        const newLevel = Math.floor(newXP / 500) + 1;
+        return { xp: newXP, level: newLevel };
+      }),
 
       setTheme: (theme) => {
         document.documentElement.setAttribute('data-theme', theme);
@@ -64,20 +75,25 @@ export const useStore = create<UserState>()(
 
       clearPlan: () => set({ currentPlan: null }),
 
-      resetProgress: () => set({ streak: 0, rewards: [], currentPlan: null, lastActive: null }),
+      resetProgress: () => set({ streak: 0, rewards: [], currentPlan: null, lastActive: null, xp: 0, level: 1 }),
 
-      markTopicCompleted: (dayIndex, topicId) => set((state) => {
-        if (!state.currentPlan) return state;
-        const newPlan = { ...state.currentPlan };
-        const dayPlan = newPlan.dailyPlans[dayIndex];
-        if (dayPlan) {
-          const topic = dayPlan.topics.find(t => t.id === topicId);
-          if (topic) {
-            topic.completed = true;
+      markTopicCompleted: (dayIndex, topicId) => {
+        let justCompleted = false;
+        set((state) => {
+          if (!state.currentPlan) return state;
+          const newPlan = { ...state.currentPlan };
+          const dayPlan = newPlan.dailyPlans[dayIndex];
+          if (dayPlan) {
+            const topic = dayPlan.topics.find(t => t.id === topicId);
+            if (topic && !topic.completed) {
+              topic.completed = true;
+              justCompleted = true;
+            }
           }
-        }
-        return { currentPlan: newPlan };
-      }),
+          return { currentPlan: newPlan };
+        });
+        if (justCompleted) get().addXP(10);
+      },
 
       completeDailyQuiz: (dayIndex, score) => {
         set((state) => {
@@ -89,6 +105,8 @@ export const useStore = create<UserState>()(
           }
           return { currentPlan: newPlan };
         });
+        // Award XP: 10 per correct answer + 20 completion bonus
+        get().addXP((score * 10) + 20);
         get().updateStreak();
       },
 

@@ -3,6 +3,9 @@ import { useStore } from '../store';
 import { Link } from 'react-router-dom';
 import { generateQuiz, askQuestion } from '../lib/groq';
 import { CheckCircle, Lightbulb, ChevronRight, Play, MessageCircle, Send, XCircle } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import confetti from 'canvas-confetti';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Learning() {
   const { currentPlan, markTopicCompleted, completeDailyQuiz } = useStore();
@@ -57,6 +60,31 @@ export default function Learning() {
     setScore(currentScore);
     setQuizState('completed');
     completeDailyQuiz(currentDayIndex, currentScore);
+
+    const duration = 3 * 1000;
+    const end = Date.now() + duration;
+
+    const frame = () => {
+      confetti({
+        particleCount: 5,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0 },
+        colors: ['#4f46e5', '#10b981', '#f59e0b']
+      });
+      confetti({
+        particleCount: 5,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1 },
+        colors: ['#4f46e5', '#10b981', '#f59e0b']
+      });
+
+      if (Date.now() < end) {
+        requestAnimationFrame(frame);
+      }
+    };
+    frame();
   };
 
   const handleAskQuestion = async (topicTitle: string) => {
@@ -153,7 +181,7 @@ export default function Learning() {
                 {q.options.map((opt: string, optIdx: number) => {
                   let bgColor = 'var(--bg-tertiary)';
                   let borderColor = 'var(--glass-border)';
-                  let icon = null;
+                  let icon: React.ReactNode = null;
 
                   if (optIdx === q.correctAnswerIndex) {
                     bgColor = 'rgba(16, 185, 129, 0.1)';
@@ -245,8 +273,8 @@ export default function Learning() {
               )}
             </div>
 
-            <div style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: '1.7', whiteSpace: 'pre-line' }}>
-              {topic.description}
+            <div style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: '1.7' }}>
+              <ReactMarkdown>{topic.description}</ReactMarkdown>
             </div>
 
             <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: 'var(--border-radius-md)', borderLeft: '4px solid var(--accent-primary)', marginBottom: '1.5rem' }}>
@@ -273,55 +301,61 @@ export default function Learning() {
                 <MessageCircle size={18} /> Have a question? Ask AI
               </button>
 
-              {chatTopicId === topic.id && (
-                <div style={{ background: 'var(--bg-primary)', padding: '1.5rem', borderRadius: 'var(--border-radius-md)', border: '1px solid var(--glass-border)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageCircle size={18} color="var(--accent-primary)" /> AI Tutor</h4>
-                    <button style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }} onClick={() => setChatTopicId(null)}>Close</button>
-                  </div>
-                  
-                  <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {chatLog.length === 0 && (
-                      <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.9rem' }}>Ask me anything about {topic.title}!</p>
-                    )}
-                    {chatLog.map((log, lIdx) => (
-                      <div key={lIdx} style={{ 
-                        alignSelf: log.role === 'user' ? 'flex-end' : 'flex-start',
-                        background: log.role === 'user' ? 'var(--accent-glow)' : 'var(--bg-tertiary)',
-                        border: log.role === 'user' ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
-                        padding: '0.75rem 1rem',
-                        borderRadius: 'var(--border-radius-md)',
-                        maxWidth: '85%',
-                        whiteSpace: 'pre-line',
-                        fontSize: '0.95rem'
-                      }}>
-                        {log.text}
-                      </div>
-                    ))}
-                    {isTyping && (
-                      <div style={{ alignSelf: 'flex-start', padding: '0.75rem 1rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--border-radius-md)', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                        AI is typing...
-                      </div>
-                    )}
-                  </div>
+              <AnimatePresence>
+                {chatTopicId === topic.id && (
+                  <motion.div 
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    style={{ background: 'var(--bg-primary)', padding: '1.5rem', borderRadius: 'var(--border-radius-md)', border: '1px solid var(--glass-border)', overflow: 'hidden' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageCircle size={18} color="var(--accent-primary)" /> AI Tutor</h4>
+                      <button style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }} onClick={() => setChatTopicId(null)}>Close</button>
+                    </div>
+                    
+                    <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      {chatLog.length === 0 && (
+                        <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.9rem' }}>Ask me anything about {topic.title}!</p>
+                      )}
+                      {chatLog.map((log, lIdx) => (
+                        <div key={lIdx} style={{ 
+                          alignSelf: log.role === 'user' ? 'flex-end' : 'flex-start',
+                          background: log.role === 'user' ? 'var(--accent-glow)' : 'var(--bg-tertiary)',
+                          border: log.role === 'user' ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
+                          padding: '0.75rem 1rem',
+                          borderRadius: 'var(--border-radius-md)',
+                          maxWidth: '85%',
+                          fontSize: '0.95rem'
+                        }}>
+                          <ReactMarkdown>{log.text}</ReactMarkdown>
+                        </div>
+                      ))}
+                      {isTyping && (
+                        <div style={{ alignSelf: 'flex-start', padding: '0.75rem 1rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--border-radius-md)', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                          AI is typing...
+                        </div>
+                      )}
+                    </div>
 
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <input 
-                      type="text" 
-                      className="input-field" 
-                      placeholder="e.g. Can you explain gradient descent again?" 
-                      value={chatInput}
-                      onChange={e => setChatInput(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleAskQuestion(topic.title)}
-                      disabled={isTyping}
-                      style={{ padding: '0.75rem' }}
-                    />
-                    <button className="btn btn-primary" onClick={() => handleAskQuestion(topic.title)} disabled={isTyping || !chatInput.trim()}>
-                      <Send size={18} />
-                    </button>
-                  </div>
-                </div>
-              )}
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <input 
+                        type="text" 
+                        className="input-field" 
+                        placeholder="e.g. Can you explain gradient descent again?" 
+                        value={chatInput}
+                        onChange={e => setChatInput(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && handleAskQuestion(topic.title)}
+                        disabled={isTyping}
+                        style={{ padding: '0.75rem' }}
+                      />
+                      <button className="btn btn-primary" onClick={() => handleAskQuestion(topic.title)} disabled={isTyping || !chatInput.trim()}>
+                        <Send size={18} />
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
           </div>
